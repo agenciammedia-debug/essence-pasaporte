@@ -202,7 +202,7 @@
       const loader = document.getElementById('fast-loader');
       if (isStandalone && currentClientId) { 
         token = ""; 
-        if (cachedName) {
+        if (cachedName && localStorage.getItem('essence_local_bloqueada') !== 'SI') {
            document.getElementById('instant-name').innerText = cachedName;
            document.getElementById('instant-points').innerText = cachedPoints;
            dibujarGridInstantaneo(parseInt(cachedPoints));
@@ -441,6 +441,43 @@ function ejecutarConfeti() {
       }
     })();
 
+    // NOTIFICACIÓN CON DESTINO INSTAGRAM: al abrir desde el push, ofrece ir directo al chat de Essence
+    function abrirAvisoInstagram() {
+      if (document.getElementById('aviso-instagram')) return;
+      const capa = document.createElement('div');
+      capa.id = 'aviso-instagram';
+      capa.setAttribute('style', 'position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(60,30,40,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .3s ease;');
+      capa.innerHTML =
+        '<div style="width:100%;max-width:340px;background:rgba(255,255,255,.92);border:1px solid rgba(217,136,154,.45);border-radius:28px;padding:28px 24px;text-align:center;box-shadow:0 20px 50px rgba(156,47,82,.18);font-family:-apple-system,BlinkMacSystemFont,\'SF Pro Display\',sans-serif;transform:translateY(12px) scale(.97);transition:transform .35s cubic-bezier(.3,1.3,.6,1);" id="aviso-instagram-tarjeta">' +
+          '<div style="width:58px;height:58px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,#F7B5C5,#D9889A);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(217,136,154,.4);">' +
+            '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20.5l1.6-4.7A8.4 8.4 0 1 1 21 11.5z"/></svg>' +
+          '</div>' +
+          '<h3 style="margin:0 0 6px;font-size:20px;font-weight:600;color:#9C2F52;">Escríbenos por Instagram</h3>' +
+          '<p style="margin:0 0 22px;font-size:14px;line-height:1.45;color:#8A7175;">Te respondemos por DM para darte todos los detalles 💕</p>' +
+          '<a id="aviso-instagram-ir" href="https://ig.me/m/essence.studio_pe" style="display:block;padding:14px;border-radius:16px;background:#D9889A;color:#fff;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 6px 16px rgba(217,136,154,.45);">Abrir chat de Essence</a>' +
+          '<button type="button" id="aviso-instagram-cerrar" style="margin-top:10px;width:100%;padding:12px;border:0;background:none;color:#8A7175;font-size:14px;font-weight:600;">Ahora no</button>' +
+        '</div>';
+      document.body.appendChild(capa);
+      const cerrar = function() {
+        capa.style.opacity = '0';
+        setTimeout(function() { if (capa.parentNode) capa.parentNode.removeChild(capa); }, 300);
+      };
+      document.getElementById('aviso-instagram-cerrar').addEventListener('click', cerrar);
+      document.getElementById('aviso-instagram-ir').addEventListener('click', function() { setTimeout(cerrar, 600); });
+      capa.addEventListener('click', function(e) { if (e.target === capa) cerrar(); });
+      requestAnimationFrame(function() {
+        capa.style.opacity = '1';
+        document.getElementById('aviso-instagram-tarjeta').style.transform = 'none';
+      });
+    }
+
+    (function comprobarDestinoInstagram() {
+      if (new URLSearchParams(window.location.search).get('abrir') === 'instagram') {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        setTimeout(abrirAvisoInstagram, 400);
+      }
+    })();
+
     window.addEventListener('message', function(event) {
       if (event.data && event.data.type === 'SAVE_ID') {
         currentClientId = event.data.id; 
@@ -488,10 +525,11 @@ function ejecutarConfeti() {
       }
       
       if (event.data && event.data.type === 'CACHE_DASHBOARD') {
-        localStorage.setItem('essence_local_nombre', event.data.nombre);
-        localStorage.setItem('essence_local_puntos', event.data.puntos);
+        if (event.data.nombre !== undefined) localStorage.setItem('essence_local_nombre', event.data.nombre);
+        if (event.data.puntos !== undefined) localStorage.setItem('essence_local_puntos', event.data.puntos);
         if (event.data.canje50 !== undefined) localStorage.setItem('essence_local_canje50', event.data.canje50);
         if (event.data.canje100 !== undefined) localStorage.setItem('essence_local_canje100', event.data.canje100);
+        if (event.data.bloqueada !== undefined) localStorage.setItem('essence_local_bloqueada', event.data.bloqueada ? 'SI' : 'NO');
       }
       
       if (event.data && event.data.type === 'APP_ERROR') {
