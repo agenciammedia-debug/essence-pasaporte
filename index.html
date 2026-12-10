@@ -106,6 +106,13 @@
     <p style="margin-top: 16px; color: #8A7175; font-size: 12px; font-weight: 700; letter-spacing: 2px;">CARGANDO</p>
   </div>
 
+  <div id="conexion-error" class="hidden fixed inset-0 z-[99998] flex-col items-center justify-center px-8 text-center" style="background-color:#F9EFEE;">
+    <img src="https://dl.dropboxusercontent.com/scl/fi/ha7wwru7cqucy5ge1lr1m/logo-essence-ico.png?rlkey=3v7wmqgh455hbmkx89dl6cwlm" alt="Essence" class="h-20 w-auto mx-auto mb-6 object-contain">
+    <h2 class="text-xl font-bold text-[#8A7175] mb-2">No pudimos conectar con Essence</h2>
+    <p id="conexion-error-texto" class="text-sm text-[#B59C9E] mb-8 leading-relaxed">La conexión está tardando más de lo normal.</p>
+    <button onclick="reintentarConexion()" class="bg-[#D9889A] text-white px-10 py-4 rounded-full font-bold shadow-md active:scale-95 transition">Reintentar</button>
+  </div>
+
   <div id="scanner-modal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,0.85); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); font-family:-apple-system,sans-serif; flex-direction:column; align-items:center; justify-content:center; padding:24px;">
     <div style="background:white; width:100%; max-width:360px; padding:24px; border-radius:28px; box-shadow:0 20px 40px rgba(0,0,0,0.3); text-align:center; border:1px solid rgba(255,255,255,0.8);">
       <h3 style="color:#8A7175; margin-top:0; margin-bottom:16px; font-weight:600; font-size:18px;">Escanea tu código de sello</h3>
@@ -142,6 +149,8 @@
 
     let pendingPushId = null;
     let pushSubscriptionReady = false;
+    var ultimoTokenCargado = "";
+    var vigilanciaConexion = null;
 
     function debugLog(msg) {
       console.log("[DEBUG]", msg);
@@ -218,7 +227,42 @@
       }
     }
 
+    // VIGILANCIA DE CONEXIÓN: si la app no responde en 20 segundos, se ofrece reintentar
+    function iniciarVigilancia() {
+      clearTimeout(vigilanciaConexion);
+      vigilanciaConexion = setTimeout(mostrarErrorConexion, 20000);
+    }
+
+    function detenerVigilancia() {
+      clearTimeout(vigilanciaConexion);
+      vigilanciaConexion = null;
+      const aviso = document.getElementById('conexion-error');
+      aviso.classList.add('hidden');
+      aviso.classList.remove('flex');
+    }
+
+    function mostrarErrorConexion() {
+      document.getElementById('conexion-error-texto').innerText = navigator.onLine === false
+        ? 'Parece que no tienes internet. Conéctate e intenta nuevamente.'
+        : 'La conexión está tardando más de lo normal. Intenta nuevamente.';
+      const aviso = document.getElementById('conexion-error');
+      aviso.classList.remove('hidden');
+      aviso.classList.add('flex');
+    }
+
+    function reintentarConexion() {
+      detenerVigilancia();
+      const loader = document.getElementById('fast-loader');
+      loader.classList.remove('hidden');
+      loader.style.display = 'flex';
+      loader.style.opacity = '1';
+      loader.style.pointerEvents = 'auto';
+      loadIframe(ultimoTokenCargado);
+    }
+
     function loadIframe(qrToken) {
+      ultimoTokenCargado = qrToken || "";
+      iniciarVigilancia();
       let finalUrl = scriptUrl + "?t=" + new Date().getTime(); 
       if (qrToken) finalUrl += "&token=" + qrToken;
       if (currentClientId) finalUrl += "&client_id=" + currentClientId;
@@ -282,7 +326,18 @@
       modal.classList.add('hidden');
     }
 
+    function enviarAApps(msg) {
+      function enviar(w, nivel) {
+        try { w.postMessage(msg, '*'); } catch (e) {}
+        if (nivel >= 3) return;
+        try { for (let i = 0; i < w.frames.length; i++) enviar(w.frames[i], nivel + 1); } catch (e) {}
+      }
+      const f = document.getElementById('app-frame');
+      if (f && f.contentWindow) enviar(f.contentWindow, 0);
+    }
+
     function irAResena(sede) {
+      enviarAApps({ type: 'REVIEW_DONE', sede: sede });
       cerrarModalSedes();
       const a = document.createElement('a');
       a.href = URLS_RESENA[sede];
@@ -396,6 +451,7 @@ function ejecutarConfeti() {
       }
       
       if (event.data && event.data.type === 'APP_READY') {
+        detenerVigilancia();
         const dash = document.getElementById('instant-dashboard');
         if (dash && !dash.classList.contains('hidden')) {
            dash.style.opacity = '0';
@@ -552,4 +608,3 @@ function iniciarLectorQR() {
   
 </body>
 </html>
-
