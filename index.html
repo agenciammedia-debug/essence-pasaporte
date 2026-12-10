@@ -46,7 +46,6 @@
     });
   </script>
 
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 </head>
 <body>
 
@@ -501,7 +500,7 @@ function ejecutarConfeti() {
   document.getElementById('scanner-modal').style.display = 'flex';
   if (typeof Html5Qrcode === 'undefined') {
     const s = document.createElement('script');
-    s.src = 'https://unpkg.com/html5-qrcode';
+    s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
     s.onload = iniciarLectorQR;
     document.head.appendChild(s);
   } else {
@@ -542,7 +541,7 @@ function iniciarLectorQR() {
       setTimeout(() => {
         if (typeof Html5Qrcode === 'undefined') {
           const s = document.createElement('script');
-          s.src = 'https://unpkg.com/html5-qrcode';
+          s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
           document.head.appendChild(s);
         }
       }, 1500);
