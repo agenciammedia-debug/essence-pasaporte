@@ -25,6 +25,21 @@
       setTimeout(() => loader.style.display = 'none', 300);
     };
     iframe.src = scriptUrl + "?admin=true&t=" + Date.now();
+
+    // Llave del dispositivo recordado: se guarda en esta página y solo se entrega al panel de Apps Script
+    const CLAVE_DISPOSITIVO = 'essence_admin_dispositivo';
+    window.addEventListener('message', function(e) {
+      if (!e.data || !/\.googleusercontent\.com$/.test(String(e.origin))) return;
+      try {
+        if (e.data.type === 'ADMIN_GET_DEVICE') {
+          e.source.postMessage({ type: 'ADMIN_DEVICE', token: localStorage.getItem(CLAVE_DISPOSITIVO) || '' }, e.origin);
+        } else if (e.data.type === 'ADMIN_SAVE_DEVICE' && e.data.token) {
+          localStorage.setItem(CLAVE_DISPOSITIVO, e.data.token);
+        } else if (e.data.type === 'ADMIN_FORGET_DEVICE') {
+          localStorage.removeItem(CLAVE_DISPOSITIVO);
+        }
+      } catch (err) {}
+    });
   </script>
 </body>
 </html>
